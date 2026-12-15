@@ -7,7 +7,7 @@ services:
   server-http:
     build:
       context: ..
-      dockerfile: mcpulsor-server/Dockerfile
+      dockerfile: mcpulsor/Dockerfile
       target: http
       args:
         MODULE_DIR: mcpulsor-server
