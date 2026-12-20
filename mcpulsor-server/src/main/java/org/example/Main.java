@@ -1,0 +1,35 @@
+package org.example;
+
+import io.modelcontextprotocol.server.McpServer;
+import io.modelcontextprotocol.server.transport.HttpServletStreamableServerTransportProvider;
+import io.modelcontextprotocol.spec.McpSchema;
+import lombok.SneakyThrows;
+import org.eclipse.jetty.server.Server;
+import org.eclipse.jetty.servlet.ServletContextHandler;
+import org.eclipse.jetty.servlet.ServletHolder;
+
+
+public class Main {
+    @SneakyThrows
+    public static void main(String[] args) {
+        System.out.println("Server application started");
+
+        var serverTransportProvider = HttpServletStreamableServerTransportProvider.builder().mcpEndpoint("/mcpulsor").build();
+        McpServer.sync(serverTransportProvider)
+                .capabilities(createServerCapabilities())
+                .build();
+
+        Server server = new Server(8091);
+
+        ServletContextHandler contextHandler = new ServletContextHandler(ServletContextHandler.SESSIONS);
+        contextHandler.setContextPath("/");
+        contextHandler.addServlet(new ServletHolder(serverTransportProvider),"/*");
+        server.setHandler(contextHandler);
+        server.start();
+        server.join();
+    }
+
+    private static McpSchema.ServerCapabilities createServerCapabilities() {
+        return McpSchema.ServerCapabilities.builder().build();
+    }
+}

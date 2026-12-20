@@ -7,7 +7,7 @@ services:
   server-http:
     build:
       context: ..
-      dockerfile: mcpulsor/Dockerfile
+      dockerfile: mcpulsor-server/Dockerfile
       target: http
       args:
         MODULE_DIR: mcpulsor-server
@@ -22,7 +22,7 @@ services:
 
   #   -------- Inspector for the HTTP server (UI -> localhost:6274) ---------------------
   inspector-http:
-    image: ghcr.io/modelcontextprotocol/inspector:latest
+    image: ghcr.io/modelcontextprotocol/inspector:0.17.3
     container_name: mcp-inspector-http
     depends_on:
       - server-http
