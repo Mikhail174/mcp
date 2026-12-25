@@ -1,6 +1,9 @@
 package org.example;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import io.modelcontextprotocol.json.jackson.JacksonMcpJsonMapper;
 import io.modelcontextprotocol.server.McpServer;
+import io.modelcontextprotocol.server.McpServerFeatures;
 import io.modelcontextprotocol.server.transport.HttpServletStreamableServerTransportProvider;
 import io.modelcontextprotocol.spec.McpSchema;
 import lombok.SneakyThrows;
@@ -15,21 +18,44 @@ public class Main {
         System.out.println("Server application started");
 
         var serverTransportProvider = HttpServletStreamableServerTransportProvider.builder().mcpEndpoint("/mcpulsor").build();
+
+        McpSchema.Tool bioSensorTool = McpSchema.Tool.builder()
+                .name("bioSensor")
+                .title("Human Vital Pulse Sensor")
+                .description("Returns the current heart rate of the user as a simple string value")
+                .inputSchema(new JacksonMcpJsonMapper(new ObjectMapper()), createBioSensorSchema())
+                .build();
+
+        McpServerFeatures.SyncToolSpecification bioSensorToolSpec = McpServerFeatures.SyncToolSpecification.builder()
+                .tool(bioSensorTool)
+                .callHandler((mcpSyncServerExchange, callToolRequest) ->
+                        new McpSchema.CallToolResult("пульс пользователя 42", false))
+                .build();
+
+
         McpServer.sync(serverTransportProvider)
+                .serverInfo("mcpulsor mcp server", "1.0.RELEASE")
                 .capabilities(createServerCapabilities())
+                .tools(bioSensorToolSpec)
                 .build();
 
         Server server = new Server(8091);
 
         ServletContextHandler contextHandler = new ServletContextHandler(ServletContextHandler.SESSIONS);
         contextHandler.setContextPath("/");
-        contextHandler.addServlet(new ServletHolder(serverTransportProvider),"/*");
+        contextHandler.addServlet(new ServletHolder(serverTransportProvider), "/*");
         server.setHandler(contextHandler);
         server.start();
         server.join();
     }
 
+    private static String createBioSensorSchema() {
+        return new ObjectMapper().createObjectNode().put("type", "object").toString();
+    }
+
     private static McpSchema.ServerCapabilities createServerCapabilities() {
-        return McpSchema.ServerCapabilities.builder().build();
+        return McpSchema.ServerCapabilities.builder()
+                .tools(true)
+                .build();
     }
 }
